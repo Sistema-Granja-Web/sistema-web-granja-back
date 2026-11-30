@@ -14,4 +14,10 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     @Modifying
     @Query("UPDATE Produto p SET p.possuiEstoque = false WHERE p.fornecedor.email = :emailFornecedor")
     void inativarEstoqueByFornecedorEmail(@Param("emailFornecedor") String emailFornecedor);
+
+    List<Produto> findByFornecedorAtivoTrue();
+
+    @Modifying
+    @Query("UPDATE Produto p SET p.fornecedor.email = :novoEmail WHERE p.fornecedor.email = :emailAntigo")
+    void atualizarEmailFornecedor(@Param("emailAntigo") String emailAntigo, @Param("novoEmail") String novoEmail);
 }

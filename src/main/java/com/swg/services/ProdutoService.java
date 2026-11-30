@@ -40,9 +40,9 @@ public class ProdutoService {
     }
 
     public List<ProdutoResponseDTO> listarTodos() {
-        return produtoRepository.findAll().stream()
+        return produtoRepository.findByFornecedorAtivoTrue().stream()
                 .map(ProdutoResponseDTO::new)
-                .toList(); // .toList() é nativo do Java 16+
+                .toList();
     }
 
     public List<ProdutoResponseDTO> listarMeusProdutos(String emailFornecedorLogado) {

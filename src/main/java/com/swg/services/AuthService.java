@@ -36,18 +36,16 @@ public class AuthService {
             throw new NegocioException("E-mail ou senha inválidos.");
         }
 
-        // 1. Invalida qualquer sessão ativa (token) existente na base de dados
         revogarTodosTokensDoFornecedor(fornecedor);
 
-        // 2. Gera o novo token limpo
         String jwtToken = jwtService.gerarToken(fornecedor);
 
-        // 3. Guarda o novo token como ativo
         Token token = new Token(jwtToken, fornecedor, false, false);
         tokenRepository.save(token);
 
         return Map.of(
                 "mensagem", "Login realizado com sucesso!",
+                "nome", fornecedor.getNome(),
                 "email", fornecedor.getEmail(),
                 "token", jwtToken
         );

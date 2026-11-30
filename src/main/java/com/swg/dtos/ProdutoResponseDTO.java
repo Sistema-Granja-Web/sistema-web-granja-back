@@ -21,7 +21,6 @@ public class ProdutoResponseDTO {
         this.unidade = produto.getUnidade();
         this.possuiEstoque = produto.getPossuiEstoque();
 
-        // Mapeia os dados do fornecedor para o sub-objeto
         this.fornecedor = new FornecedorResumoDTO(
                 produto.getFornecedor().getNome(),
                 produto.getFornecedor().getTelefone(),

@@ -60,6 +60,7 @@ public class FornecedorService {
         fornecedor.setTelefone(dto.getTelefone());
         fornecedor.setEmail(dto.getEmail());
         fornecedor.setSenha(passwordEncoder.encode(dto.getSenha()));
+        fornecedor.setAtivo(true);
 
         repository.save(fornecedor);
     }
@@ -109,36 +110,45 @@ public class FornecedorService {
         }
 
         boolean mudouSenha = dto.getSenha() != null && !dto.getSenha().trim().isEmpty();
-        if (mudouSenha && dto.getSenha().length() < 4) {
-            throw new NegocioException("A nova senha deve ter no mínimo 4 caracteres.");
+        if (mudouSenha && dto.getSenha().length() < 6) {
+            throw new NegocioException("A nova senha deve ter no mínimo 6 caracteres.");
         }
 
         String senhaFinal = mudouSenha ? passwordEncoder.encode(dto.getSenha()) : fornecedorAtual.getSenha();
         boolean mudouEmail = !fornecedorAtual.getEmail().equals(dto.getEmail());
 
         if (mudouEmail) {
+            if (adminEmail.equals(emailLogado)) {
+                throw new NegocioException("O e-mail do administrador principal não pode ser alterado.");
+            }
+
             if (repository.existsById(dto.getEmail())) {
                 throw new NegocioException("O novo e-mail informado já está em uso.");
             }
 
+            String cnpjOriginal = fornecedorAtual.getCnpj();
+            fornecedorAtual.setCnpj("TEMP-" + System.currentTimeMillis());
+            repository.saveAndFlush(fornecedorAtual);
+
             Fornecedor novoFornecedor = new Fornecedor();
             novoFornecedor.setEmail(dto.getEmail());
             novoFornecedor.setNome(dto.getNome());
-            novoFornecedor.setCnpj(dto.getCnpj());
+            novoFornecedor.setCnpj(cnpjOriginal);
             novoFornecedor.setEndereco(dto.getEndereco());
             novoFornecedor.setTelefone(dto.getTelefone());
             novoFornecedor.setSenha(senhaFinal);
             novoFornecedor.setAtivo(fornecedorAtual.getAtivo());
-
-            novoFornecedor = repository.save(novoFornecedor);
+            novoFornecedor = repository.saveAndFlush(novoFornecedor);
 
             List<Produto> produtos = produtoRepository.findByFornecedorEmail(emailLogado);
             Fornecedor finalNovoFornecedor = novoFornecedor;
             produtos.forEach(p -> p.setFornecedor(finalNovoFornecedor));
-            authService.revogarTodosTokensDoFornecedor(fornecedorAtual);
-            produtoRepository.saveAll(produtos);
+            produtoRepository.saveAllAndFlush(produtos);
+
+            tokenRepository.deleteAllByFornecedorEmail(emailLogado);
 
             repository.delete(fornecedorAtual);
+            repository.flush();
         } else {
             fornecedorAtual.setNome(dto.getNome());
             fornecedorAtual.setCnpj(dto.getCnpj());
@@ -152,5 +162,16 @@ public class FornecedorService {
                 authService.revogarTodosTokensDoFornecedor(fornecedorAtual);
             }
         }
+    }
+
+    public FornecedorResponseDTO buscarMeusDados(String emailLogado) {
+        Fornecedor fornecedor = repository.findById(emailLogado)
+                .orElseThrow(() -> new NegocioException("Fornecedor não encontrado."));
+
+        if (!fornecedor.getAtivo()) {
+            throw new NegocioException("A sua conta encontra-se inativa.");
+        }
+
+        return new FornecedorResponseDTO(fornecedor);
     }
 }

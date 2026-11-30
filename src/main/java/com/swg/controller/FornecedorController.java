@@ -54,4 +54,11 @@ public class FornecedorController {
 
         return ResponseEntity.ok().build();
     }
+
+    @GetMapping("/meus-dados")
+    public ResponseEntity<FornecedorResponseDTO> buscarMeusDados() {
+        String emailFornecedorLogado = SecurityContextHolder.getContext().getAuthentication().getName();
+        FornecedorResponseDTO dados = service.buscarMeusDados(emailFornecedorLogado);
+        return ResponseEntity.ok(dados);
+    }
 }
